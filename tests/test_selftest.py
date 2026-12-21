@@ -43,6 +43,12 @@ def test_sample_export_works(tmp_path):
     assert problems == []
 
 
+def test_certificate_checker_loads():
+    problems = []
+    selftest.check_certificate_checker(problems)
+    assert problems == []
+
+
 def test_a_failing_check_fails_the_self_test(monkeypatch, capsys):
     def broken_window(problems):
         raise RuntimeError("no Tk")

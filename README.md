@@ -61,7 +61,7 @@ Open clippings from several Kindles, or dated backups of one Kindle. Klippings c
 - Your settings (the last folder you used) and the log file are saved in a `Klippings-data` folder next to the app. Klippings creates it when it first starts. Nothing is saved anywhere else, so to move Klippings to another folder or computer, move the app and `Klippings-data` together.
 - The app keeps a log file, `Klippings.log`, in the `Klippings-data` folder. It records what the app does and any errors, including file names, to help fix problems. It never records the text of your highlights. It never leaves your computer unless you send it. To find it, select **Show Details**, then **View Logs**.
 - If Klippings can't write next to itself, it tells you once and does not save your settings. Your exports are not affected.
-- The app makes one network connection, and only when you select **Check for Updates**. It sends one request to GitHub (`api.github.com`) to read the latest release number. It sends no data about you or your files, and it keeps nothing. GitHub sees your IP address, as with any web request.
+- The app makes one network connection, and only when you select **Check for Updates**. It sends one request to GitHub (`api.github.com`) to read the latest release number. It sends no data about you or your files, and it keeps nothing. GitHub sees your IP address, as with any web request. Your operating system checks GitHub's security certificate, as it does for a web browser, and may contact its own certificate services to do so.
 - **Report a Problem…** opens a page on GitHub in your browser. Nothing is sent until you submit it there.
 
 ---
@@ -226,6 +226,8 @@ On macOS, **Open…**, **Export** and **Clear Files** are also in the **File** m
 
 Klippings does not download or install updates itself.
 
+If Klippings can't check GitHub's security certificate, check the computer's date and time. Then check any antivirus or VPN that inspects web traffic.
+
 ### Report a problem
 
 1. Select **Show Details** at the bottom right of the window. On macOS, you can also use the **Help** menu.
@@ -253,7 +255,7 @@ Building the app yourself or changing it? Everything you need is below.
 <details>
 <summary><strong>Run from source</strong></summary>
 
-Klippings needs Python 3.8 or later.
+Klippings needs Python 3.10 or later.
 
 1. From the repository root, install Klippings and its libraries:
 

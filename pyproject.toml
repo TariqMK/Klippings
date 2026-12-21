@@ -7,11 +7,13 @@ name = "klippings"
 dynamic = ["version"]
 description = "Parse and simplify your Kindle highlights"
 readme = "README.md"
-requires-python = ">=3.8"
+requires-python = ">=3.10"
 dependencies = [
     "customtkinter>=6,<7",
     "pillow",
     "tkinterdnd2",
+    # Lets the operating system check HTTPS certificates. Python's own check fails on some PCs and in built Mac apps.
+    "truststore>=0.10",
 ]
 
 [project.optional-dependencies]

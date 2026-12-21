@@ -374,25 +374,22 @@ class KindleHighlightsGUI:
 
         def worker():
             started = time.monotonic()
+            result = problem = None
             log_updates.info("Check for Updates selected; asking api.github.com for the latest release")
             try:
                 result = updates.fetch_latest_release(__version__)
                 log_updates.info(f"Latest release is {result[0]} ({time.monotonic() - started:.1f} s)")
             except (OSError, ValueError) as error:
                 log_updates.warning(f"Update check failed after {time.monotonic() - started:.1f} s: {error}")
-                result = None
-            self.run_on_ui(lambda: self.show_update_result(result))
+                problem = updates.failure_message(error)
+            self.run_on_ui(lambda: self.show_update_result(result, problem))
 
         threading.Thread(target=worker, daemon=True).start()
 
-    def show_update_result(self, result):
+    def show_update_result(self, result, problem):
         self.update_button.configure(state="normal", text="Check for Updates")
         if result is None:
-            messagebox.showwarning(
-                "Check for Updates",
-                "Klippings couldn't reach GitHub. Check your internet connection and try again.",
-                parent=self.root
-            )
+            messagebox.showwarning("Check for Updates", problem, parent=self.root)
             return
 
         latest_tag, page_url = result

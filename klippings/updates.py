@@ -2,11 +2,21 @@
 
 import json
 import re
+import ssl
+import urllib.error
 import urllib.request
+
+import truststore
 
 LATEST_RELEASE_URL = "https://api.github.com/repos/TariqMK/Klippings/releases/latest"
 RELEASES_PAGE_URL = "https://github.com/TariqMK/Klippings/releases"
 REQUEST_TIMEOUT_SECONDS = 10
+
+CONNECTION_MESSAGE = "Klippings couldn't reach GitHub. Check your internet connection and try again."
+CERTIFICATE_MESSAGE = (
+    "Klippings can't check GitHub's security certificate. Check the computer's date and time, "
+    "and any antivirus or VPN that inspects web traffic."
+)
 
 _VERSION_PATTERN = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)$")
 
@@ -28,7 +38,27 @@ def is_newer(latest, current):
     return bool(latest_parts and current_parts and latest_parts > current_parts)
 
 
-def fetch_latest_release(current_version, opener=urllib.request.urlopen):
+def ssl_context():
+    """Checks certificates with the operating system's own verifier, as a browser does.
+
+    Python's own check misses root certificates that Windows hasn't downloaded yet,
+    and a built macOS app may have no certificate file at all.
+    """
+    return truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+
+
+def _urlopen(request, timeout):
+    return urllib.request.urlopen(request, timeout=timeout, context=ssl_context())
+
+
+def failure_message(error):
+    """The text to show the user when fetch_latest_release raises 'error'"""
+    if isinstance(error, urllib.error.URLError) and isinstance(error.reason, ssl.SSLCertVerificationError):
+        return CERTIFICATE_MESSAGE
+    return CONNECTION_MESSAGE
+
+
+def fetch_latest_release(current_version, opener=_urlopen):
     """Ask GitHub for the latest public release; returns (tag, page_url).
 
     Sends one GET request with no data. Raises OSError or ValueError on failure.

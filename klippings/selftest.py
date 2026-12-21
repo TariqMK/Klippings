@@ -1,7 +1,7 @@
 """Check that a Klippings build has everything it needs, then print "Klippings vX.Y.Z" and exit 0, or list what's missing and exit 1.
 
 Run with `Klippings --self-test` (or `python -m klippings --self-test`). It builds the main window without
-showing it, loads the bundled icons, fonts and drag-and-drop library, and makes a text file and a quote image
+showing it, loads the bundled icons, fonts, drag-and-drop library and certificate check, and makes a text file and a quote image
 from a made-up sample in a temporary folder. It never shows a dialog, goes online or writes beside the app.
 """
 
@@ -71,6 +71,15 @@ def check_export(problems, work):
         problems.append("Sample text file was not written")
 
 
+def check_certificate_checker(problems):
+    """Loads the operating system's certificate check without going online"""
+    import ssl
+    from klippings import updates
+    context = updates.ssl_context()
+    if context.verify_mode != ssl.CERT_REQUIRED or not context.check_hostname:
+        problems.append("HTTPS certificate checking is off")
+
+
 def check_window(problems):
     from klippings import gui
     if gui.TkinterDnD is None:
@@ -89,7 +98,7 @@ def run():
     problems = []
     work = tempfile.mkdtemp(prefix="klippings-self-test-")
     try:
-        for check in (check_bundled_files, check_fonts_and_images, lambda p: check_export(p, work), check_window):
+        for check in (check_bundled_files, check_fonts_and_images, lambda p: check_export(p, work), check_certificate_checker, check_window):
             try:
                 check(problems)
             except Exception as error:

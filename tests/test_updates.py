@@ -2,8 +2,12 @@
 
 import io
 import json
+import ssl
+import urllib.error
+import urllib.request
 
 import pytest
+import truststore
 
 from klippings import updates
 
@@ -88,3 +92,38 @@ def test_fetch_passes_on_network_errors():
 
     with pytest.raises(OSError):
         updates.fetch_latest_release("1.3.0", opener=offline)
+
+
+def test_request_uses_the_operating_systems_certificate_check(monkeypatch):
+    contexts = []
+
+    def fake_urlopen(request, timeout=None, context=None):
+        contexts.append(context)
+        return FakeResponse(b'{"tag_name": "v1.4.0"}')
+
+    # Patched where Python keeps it, so the app's own default opener is what runs
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    updates.fetch_latest_release("1.3.0")
+
+    context, = contexts
+    assert isinstance(context, truststore.SSLContext)
+    assert context.verify_mode == ssl.CERT_REQUIRED
+    assert context.check_hostname is True
+
+
+def test_certificate_failure_has_its_own_message():
+    error = urllib.error.URLError(ssl.SSLCertVerificationError(1, "unable to get issuer certificate"))
+    message = updates.failure_message(error)
+    assert "security certificate" in message
+    assert "date and time" in message
+    assert "internet connection" not in message
+
+
+@pytest.mark.parametrize("error", [
+    urllib.error.URLError(OSError("no connection")),
+    urllib.error.URLError(ssl.SSLEOFError(8, "connection closed")),
+    TimeoutError("timed out"),
+    ValueError("GitHub returned a release without a version tag"),
+])
+def test_other_failures_keep_the_connection_message(error):
+    assert updates.failure_message(error) == updates.CONNECTION_MESSAGE
